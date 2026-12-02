@@ -97,38 +97,24 @@ export const buildActiveThemeColors = (theme: LX.Theme): LX.ActiveTheme => {
 }
 
 
-// const copyTheme = (theme: LX.Theme): LX.Theme => {
-//   return {
-//     ...theme,
-//     config: {
-//       ...theme.config,
-//       extInfo: { ...theme.config.extInfo },
-//       themeColors: { ...theme.config.themeColors },
-//     },
-//   }
-// }
-// type IDS = LocalTheme['id']
 export const getTheme = async() => {
-  // fs.promises.readdir()
   const shouldUseDarkColors = themeState.shouldUseDarkColors
-  // let themeId = settingState.setting['theme.id'] == 'auto'
-  //   ? shouldUseDarkColors
-  //     ? settingState.setting['theme.darkId']
-  //     : settingState.setting['theme.lightId']
-  //   // : 'china_ink'
-  //   : settingState.setting['theme.id']
-  let themeId = settingState.setting['common.isAutoTheme'] && shouldUseDarkColors
-    ? 'black'
-    : settingState.setting['theme.id']
-  // themeId = 'naruto'
-  // themeId = 'pink'
-  // themeId = 'black'
+  let themeId: string
+  if (settingState.setting['common.isAutoTheme']) {
+    themeId = shouldUseDarkColors
+      ? settingState.setting['theme.darkId']
+      : settingState.setting['theme.lightId']
+  } else {
+    themeId = settingState.setting['theme.id']
+  }
   let theme: LocalTheme | LX.Theme | undefined = themes.find(theme => theme.id == themeId)
   if (!theme) {
     userThemes = await getUserTheme()
     theme = userThemes.find(theme => theme.id == themeId)
     if (!theme) {
-      themeId = settingState.setting['theme.id'] == 'auto' && shouldUseDarkColors ? 'black' : 'green'
+      themeId = shouldUseDarkColors
+        ? settingState.setting['theme.darkId']
+        : settingState.setting['theme.lightId']
       theme = themes.find(theme => theme.id == themeId) as LX.Theme
     }
   }
