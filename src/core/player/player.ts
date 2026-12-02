@@ -59,6 +59,15 @@ const createDelayNextTimeout = (delay: number) => {
 const { addDelayNextTimeout, clearDelayNextTimeout } = createDelayNextTimeout(5000)
 const { addDelayNextTimeout: addLoadTimeout, clearDelayNextTimeout: clearLoadTimeout } = createDelayNextTimeout(100000)
 
+const getCurrentPlayerMusicInfo = (currentList: Array<LX.Music.MusicInfo | LX.Download.ListItem>): LX.Music.MusicInfo | LX.Download.ListItem | undefined => {
+  const { playMusicInfo, playInfo } = playerState
+  if (!playMusicInfo.isTempPlay && playMusicInfo.musicInfo) {
+    const found = currentList.find(m => m.id === playMusicInfo.musicInfo!.id)
+    if (found) return found
+  }
+  return currentList[playInfo.playerPlayIndex]
+}
+
 const createGettingUrlId = (musicInfo: LX.Music.MusicInfo | LX.Download.ListItem) => {
   const tInfo = 'progress' in musicInfo ? musicInfo.metadata.musicInfo.meta.toggleMusicInfo : musicInfo.meta.toggleMusicInfo
   return `${musicInfo.id}_${tInfo?.id ?? ''}`
@@ -335,7 +344,7 @@ export const getNextPlayMusicInfo = async(): Promise<LX.Player.PlayMusicInfo | n
   if (playedList.length) { // 移除已播放列表内不存在原列表的歌曲
     let currentId: string
     if (playMusicInfo.isTempPlay) {
-      const musicInfo = currentList[playInfo.playerPlayIndex]
+      const musicInfo = getCurrentPlayerMusicInfo(currentList)
       if (musicInfo) currentId = musicInfo.id
     } else {
       currentId = playMusicInfo.musicInfo!.id
@@ -359,7 +368,7 @@ export const getNextPlayMusicInfo = async(): Promise<LX.Player.PlayMusicInfo | n
     listId: currentListId,
     list: currentList,
     playedList,
-    playerMusicInfo: currentList[playInfo.playerPlayIndex],
+    playerMusicInfo: getCurrentPlayerMusicInfo(currentList),
     isNext: true,
   })
 
@@ -430,7 +439,7 @@ export const playNext = async(isAutoToggle = false): Promise<void> => {
   if (playedList.length) { // 移除已播放列表内不存在原列表的歌曲
     let currentId: string
     if (playMusicInfo.isTempPlay) {
-      const musicInfo = currentList[playInfo.playerPlayIndex]
+      const musicInfo = getCurrentPlayerMusicInfo(currentList)
       if (musicInfo) currentId = musicInfo.id
     } else {
       currentId = playMusicInfo.musicInfo.id
@@ -461,7 +470,7 @@ export const playNext = async(isAutoToggle = false): Promise<void> => {
     listId: currentListId,
     list: currentList,
     playedList,
-    playerMusicInfo: currentList[playInfo.playerPlayIndex],
+    playerMusicInfo: getCurrentPlayerMusicInfo(currentList),
     isNext: true,
   })
 
@@ -520,7 +529,7 @@ export const playPrev = async(isAutoToggle = false): Promise<void> => {
   if (playedList.length) {
     let currentId: string
     if (playMusicInfo.isTempPlay) {
-      const musicInfo = currentList[playInfo.playerPlayIndex]
+      const musicInfo = getCurrentPlayerMusicInfo(currentList)
       if (musicInfo) currentId = musicInfo.id
     } else {
       currentId = playMusicInfo.musicInfo.id
@@ -548,7 +557,7 @@ export const playPrev = async(isAutoToggle = false): Promise<void> => {
     listId: currentListId,
     list: currentList,
     playedList,
-    playerMusicInfo: currentList[playInfo.playerPlayIndex],
+    playerMusicInfo: getCurrentPlayerMusicInfo(currentList),
     isNext: false,
   })
   if (!filteredList.length) return handleToggleStop()
