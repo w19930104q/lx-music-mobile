@@ -10,6 +10,8 @@ const lrcTools = {
   lrc: null as Lyric | null,
   currentLineData: { line: 0, text: '' },
   currentLines: [] as Lines,
+  currentTime: 0,
+  isSettingLyric: false,
   playHooks: [] as PlayHook[],
   setLyricHooks: [] as SetLyricHook[],
   isPlay: false,
@@ -35,6 +37,13 @@ const lrcTools = {
   },
   onSetLyric(lines: Lines) {
     this.currentLines = lines
+    if (this.isSettingLyric) {
+      // Lyrics updated mid-playback — don't reset position.
+      // The caller will re-sync via play(time) shortly.
+      // Still update the lines so the UI can render new lyrics.
+      for (const hook of this.setLyricHooks) hook(lines)
+      return
+    }
     this.currentLineData.line = 0
     this.currentLineData.text = ''
     for (const hook of this.playHooks) hook(-1, '')
@@ -68,32 +77,48 @@ export const init = async() => {
 }
 
 export const setLyric = (lyric: string, translation?: string, romalrc?: string) => {
+  const wasPlay = lrcTools.isPlay
   lrcTools.isPlay = false
   lrcTools.lyricText = lyric
   lrcTools.translationText = translation
   lrcTools.romaText = romalrc
+  lrcTools.isSettingLyric = wasPlay
   lrcTools.setLyric()
+  lrcTools.isSettingLyric = false
 }
+
+export const getCurrentTime = (): number => {
+  return lrcTools.currentTime
+}
+
 export const setPlaybackRate = (playbackRate: number) => {
   lrcTools.lrc!.setPlaybackRate(playbackRate)
 }
 export const toggleTranslation = (isShow: boolean) => {
   lrcTools.isShowTranslation = isShow
   if (!lrcTools.lyricText) return
+  const wasPlay = lrcTools.isPlay
+  lrcTools.isSettingLyric = wasPlay
   lrcTools.setLyric()
+  lrcTools.isSettingLyric = false
 }
 export const toggleRoma = (isShow: boolean) => {
   lrcTools.isShowRoma = isShow
   if (!lrcTools.lyricText) return
+  const wasPlay = lrcTools.isPlay
+  lrcTools.isSettingLyric = wasPlay
   lrcTools.setLyric()
+  lrcTools.isSettingLyric = false
 }
 export const play = (time: number) => {
   // console.log(time)
   lrcTools.isPlay = true
+  lrcTools.currentTime = time
   lrcTools.lrc!.play(time)
 }
 export const pause = () => {
   // console.log('pause')
+  lrcTools.currentTime = 0
   lrcTools.isPlay = false
   lrcTools.lrc!.pause()
 }
