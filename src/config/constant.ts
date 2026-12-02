@@ -49,6 +49,8 @@ export const storageDataPrefix = {
   lyric: '@lyric__',
   musicUrl: '@music_url__',
   musicOtherSource: '@music_other_source__',
+  downloadList: '@download_list__v1',
+  downloadTaskInfo: '@download_task_info__v1',
   playInfo: '@play_info',
 
   syncAuthKey: '@sync_auth_key',

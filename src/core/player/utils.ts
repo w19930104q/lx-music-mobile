@@ -1,6 +1,7 @@
 import { clearPlayedList } from './playedList'
 import { SPLIT_CHAR } from '@/config/constant'
 import { state } from '@/store/dislikeList'
+import { existsFile } from '@/utils/fs'
 
 /**
  * 过滤列表中已播放的歌曲
@@ -114,6 +115,17 @@ export const filterList = async({ playedList, listId, list, playerMusicInfo, isN
 }) => {
   // if (this.list.listName === null) return
   // console.log(isCheckFile)
+
+  for (const item of list) {
+    if ('progress' in item && item.isComplate && item.metadata.filePath) {
+      const fileExists = await existsFile(item.metadata.filePath)
+      if (!fileExists) {
+        item.isComplate = false
+        item.status = 'error'
+      }
+    }
+  }
+
   let { filteredList, canPlayList, playerIndex } = filterMusicList({
     listId,
     list,
