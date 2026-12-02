@@ -1,11 +1,10 @@
 import { clearPlayedList } from './playedList'
-import { SPLIT_CHAR } from '@/config/constant'
-import { state } from '@/store/dislikeList'
+import { hasDislike as checkHasDislike } from '@/store/dislikeList/action'
 
 /**
  * 过滤列表中已播放的歌曲
  */
-export const filterMusicList = ({ playedList, listId, list, playerMusicInfo, dislikeInfo, isNext }: {
+export const filterMusicList = ({ playedList, listId, list, playerMusicInfo, isNext }: {
   /**
    * 已播放列表
    */
@@ -27,24 +26,13 @@ export const filterMusicList = ({ playedList, listId, list, playerMusicInfo, dis
    */
   playerMusicInfo?: LX.Music.MusicInfo | LX.Download.ListItem
 
-  /**
-   * 不喜欢的歌曲名字列表
-   */
-  dislikeInfo: Omit<LX.Dislike.DislikeInfo, 'rules'>
-
   isNext: boolean
 }) => {
   let playerIndex = -1
 
   let canPlayList: Array<LX.Music.MusicInfo | LX.Download.ListItem> = []
   const filteredPlayedList = playedList.filter(pmInfo => pmInfo.listId == listId && !pmInfo.isTempPlay).map(({ musicInfo }) => musicInfo)
-  const hasDislike = (info: LX.Music.MusicInfo) => {
-    const name = info.name?.replaceAll(SPLIT_CHAR.DISLIKE_NAME, SPLIT_CHAR.DISLIKE_NAME_ALIAS).toLocaleLowerCase().trim() ?? ''
-    const singer = info.singer?.replaceAll(SPLIT_CHAR.DISLIKE_NAME, SPLIT_CHAR.DISLIKE_NAME_ALIAS).toLocaleLowerCase().trim() ?? ''
-
-    return dislikeInfo.musicNames.has(name) || dislikeInfo.singerNames.has(singer) ||
-      dislikeInfo.names.has(`${name}${SPLIT_CHAR.DISLIKE_NAME}${singer}`)
-  }
+  const hasDislike = (info: LX.Music.MusicInfo) => checkHasDislike(info)
 
   let isDislike = false
   const filteredList: Array<LX.Music.MusicInfo | LX.Download.ListItem> = list.filter(s => {
@@ -120,13 +108,18 @@ export const filterList = async({ playedList, listId, list, playerMusicInfo, isN
     playedList,
     // savePath: global.lx.setting['download.savePath'],
     playerMusicInfo,
-    dislikeInfo: { names: state.dislikeInfo.names, musicNames: state.dislikeInfo.musicNames, singerNames: state.dislikeInfo.singerNames },
+    // dislikeInfo now read from state.dislikeInfo via unified checkHasDislike
     isNext,
   })
 
   if (!filteredList.length && playedList.length) {
     clearPlayedList()
-    return { filteredList: canPlayList, playerIndex }
+    // Filter disliked songs from canPlayList before using as fallback
+    const filteredCanPlayList = canPlayList.filter(s => {
+      if ('progress' in s) return true
+      return !checkHasDislike(s)
+    })
+    return { filteredList: filteredCanPlayList, playerIndex }
   }
   return { filteredList, playerIndex }
 }

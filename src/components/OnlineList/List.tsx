@@ -1,4 +1,6 @@
-import { useMemo, useRef, useState, forwardRef, useImperativeHandle } from 'react'
+import { useMemo, useRef, useState, useEffect, forwardRef, useImperativeHandle } from 'react'
+import { hasDislike } from '@/store/dislikeList/action'
+import { event as dislikeEvent } from '@/store/dislikeList/event'
 import { FlatList, type FlatListProps, RefreshControl, View } from 'react-native'
 
 // import { useMusicList } from '@/store/list/hook'
@@ -76,7 +78,10 @@ const List = forwardRef<ListType, ListProps>(({
 
   useImperativeHandle(ref, () => ({
     setList(list, isAppend, showSource) {
-      setList(list)
+      setList(list.filter(s => {
+        if ('progress' in s) return true
+        return !hasDislike(s)
+      }))
       setShowSource(showSource)
       if (!isAppend && selectedListRef.current.length) setSelectedList(selectedListRef.current = [])
     },
@@ -111,6 +116,20 @@ const List = forwardRef<ListType, ListProps>(({
       setStatus(val)
     },
   }))
+
+  // Re-filter list when dislike rules change (enters existing state chain)
+  useEffect(() => {
+    const handleDislikeChanged = () => {
+      setList(prevList => prevList.filter(s => {
+        if ('progress' in s) return true
+        return !hasDislike(s)
+      }))
+    }
+    dislikeEvent.on('dislike_changed', handleDislikeChanged)
+    return () => {
+      dislikeEvent.off('dislike_changed', handleDislikeChanged)
+    }
+  }, [])
 
 
   const handleUpdateSelectedList = (newList: LX.Music.MusicInfoOnline[]) => {
